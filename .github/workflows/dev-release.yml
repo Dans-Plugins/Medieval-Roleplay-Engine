@@ -24,6 +24,12 @@ concurrency:
   group: dev-release
   cancel-in-progress: false
 
+env:
+  # Maven Central answers HTTP 429 under load: SimpleSkills' Dev Release failed on it on 2026-11-20
+  # and its dev build stayed behind main for two weeks. The resolver already retries 429 and 503;
+  # this gives it more attempts and a longer pause than its default (3 tries, 5 s apart).
+  MAVEN_OPTS: -Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000
+
 jobs:
   dev-release:
     runs-on: ubuntu-24.04
@@ -38,6 +44,7 @@ jobs:
         with:
           java-version: '8'
           distribution: 'temurin'
+          cache: 'maven'
 
       - name: Build with Maven
         run: mvn clean package --batch-mode
